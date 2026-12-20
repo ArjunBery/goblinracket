@@ -20,11 +20,11 @@ async function checkRecipes(){
  }catch{state.auditError=true}
  refresh()
 }
-let generation=0,socket,timer,ping,retry,depthToken=0
+let generation=0,socket,timer,ping,retry
 function use(data){
  if(data.house.key!==state.key||state.time>data.t)return
  const prices=parseMarket(data)
- if(data.t!==state.time){state.books.clear();depthToken++}
+ if(data.t!==state.time){state.books.clear();histories.clear()}
  state.prices=prices;state.time=data.t
 }
 async function update(version){
@@ -67,7 +67,7 @@ function subscribe(){
  ws.onclose=()=>{if(gen===generation){clearInterval(ping);retry=setTimeout(subscribe,60000)}}
 }
 function switchMarket(key){
- generation++;depthToken++;clearTimeout(timer);clearInterval(ping);clearTimeout(retry);socket?.close()
+ generation++;histories.clear();clearTimeout(timer);clearInterval(ping);clearTimeout(retry);socket?.close()
  Object.assign(state,{key,prices:new Map(),books:new Map(),time:0,message:'',loading:false})
  save('market',key)
  const cache=saved('snapshot',null)
@@ -78,24 +78,31 @@ function switchMarket(key){
  }else update()
  subscribe();refresh()
 }
-// Only check individual books for the recipe the visitor expands.
-let lastRequest=0
-const attempted=new Set()
-async function deepen(r){
- const token=++depthToken
- if(!state.time||!r)return
- for(const [id] of r.r){
-  const ref=state.key+'/'+state.time+'/'+id
-  if(state.books.has(id)||attempted.has(ref)||!state.prices.get(id)?.ask)continue
-  if(catalog.vendor[id]&&catalog.vendor[id]<=state.prices.get(id).ask)continue
-  await new Promise(resolve=>setTimeout(resolve,Math.max(0,1100+lastRequest-Date.now())))
-  if(token!==depthToken)return
-  lastRequest=Date.now();attempted.add(ref)
-  try{
-   const d=await json('m/'+state.key+'/item/'+id+'?hours=1')
-   if(d.house.key===state.key&&d.bookT===state.time&&d.item.id===id&&Array.isArray(d.book)&&d.book.length){
-    state.books.set(id,d.book);refresh()
-   }
-  }catch{attempted.delete(ref)}
+// Share history and order books across recipes in this market snapshot.
+const histories=new Map()
+let requestAfter=0
+async function inspect(r){
+ const token=++historyToken
+ if(!r||!state.time)return
+ const key=state.key,time=state.time
+ for(const id of new Set([r.item,...r.r.map(a=>a[0])])){
+  if(histories.has(id))continue
+  await new Promise(resolve=>setTimeout(resolve,Math.max(0,requestAfter-Date.now())))
+  if(token!==historyToken)return
+  requestAfter=Date.now()+1100
+  loadHistory(id,token,key,time)
  }
+}
+async function loadHistory(id,token,key,time){
+  try{
+   const d=await json('m/'+key+'/item/'+id+'?hours=720')
+   if(key!==state.key||time!==state.time)return
+   if(d.house.key!==key||d.item.id!==id||!d.series?.t)throw Error('Invalid item')
+   histories.set(id,indexHours(d.series))
+   if(d.bookT===time&&d.book?.length)state.books.set(id,d.book)
+  }catch{
+   if(token!==historyToken)return
+   histories.set(id,null)
+  }
+  if(token===historyToken)refresh()
 }

@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id)
 const columns=[['name','Item'],['cost','Craft cost'],['sale','AH price'],['profit','Profit'],['roi','ROI'],['sold','Est. sold 24h'],['score','Racket Score']]
 const stars=new Set(saved('stars',[]))
-let order=[['score',-1]],expanded=null,batch=1,historyData=null,historyToken=0
+let order=[['score',-1]],expanded=null,batch=1,historyToken=0
 const fmt=n=>n.toLocaleString('en-US')
 const missing='—'
 function money(n,colored=true){
@@ -38,45 +38,20 @@ function row(e){
  return '<tr class="recipe '+(expanded===e.id?'selected':'')+'" data-id="'+e.id+'">'+values.map((v,i)=>'<td data-label="'+columns[i][1]+'">'+v+'</td>').join('')+'</tr>'+
  (expanded===e.id?'<tr><td colspan="7" class="detail" id="detail">'+details(e)+'</td></tr>':'')
 }
-function chart(series){
- const nums=series.filter(Number.isFinite)
- if(nums.length<2)return 'Insufficient history'
- const lo=Math.min(...nums),hi=Math.max(...nums)
- const pts=series.map((v,i)=>v==null?'|':(i*320/(series.length-1))+','+(hi===lo?32:60-56*(v-lo)/(hi-lo))).join(' ')
- return '<svg class="chart" viewBox="0 0 320 64" preserveAspectRatio="none" aria-hidden="true">'+pts.split('|').map(s=>'<polyline points="'+s+'"/>').join('')+'</svg>Low '+money(lo)+' · High '+money(hi)
-}
 function details(e){
- const r=e.r,p=e.p,x=computeRow(r,batch),w=e.why
+ const r=e.r,x=computeRow(r,batch),p=e.p
  const cap=e.profit>0&&e.sold&&p.recent?Math.min(Math.ceil(e.sold*.02/r.qty),Math.ceil(p.recent*.1/r.qty)):0
- const history=historyData?.series
- return '<div class="details"><section><h3>'+r.name+'</h3><p>'+r.cat+' · Skill '+(r.skill||'unknown')+(r.source?' · '+r.source:'')+' · Makes '+r.qty+'</p>'+
- (e.blocked?'<p class="bad">Recipe change detected. Pricing paused pending verification.</p>':'')+
- '<label class="batch">Crafts <input id="batch" type="number" min="1" max="9999" value="'+batch+'"> → '+fmt(batch*r.qty)+(batch*r.qty===1?' unit':' units')+'</label>'+
- x.parts.map(t=>'<div class="mat"><span>'+fmt(t.n)+' × '+catalog.names[t.id]+'</span><small>'+t.method+' · '+money(t.total==null?null:t.total/t.n)+' each</small><span>'+money(t.total)+'</span></div>').join('')+
- '<p>Materials <b>'+money(x.cost)+'</b> · Revenue '+money(x.gross)+' · Fee '+money(x.fee)+'</p><h3>Net profit &nbsp; '+money(x.profit)+'</h3>'+
- (x.estimate?'<p>≈ Uses the cheapest ask until matching stack prices are available. Actual cost may be higher.</p>':'')+
- '<small>'+(r.patch?'Blizzard hotfix checked · ':'')+'Recipe #'+r.id+' · <a target="_blank" rel="noopener" href="https://www.wowhead.com/forever/item='+r.item+'">View item ↗</a></small></section>'+
- '<section><h3>Market activity</h3><p>'+num(p.listed)+' listed · '+num(p.recent)+' est. sold in 3h · '+num(e.sold)+' in 24h</p>'+
- (cap?'<p>Trial batch up to '+cap+' craft'+(cap===1?'':'s')+' based on recent demand. Check supply before buying.</p>':'')+
- '<p><b>Racket Score &nbsp; '+num(e.score)+'</b></p>'+
- (w.parts?'<p>'+w.parts.map((v,i)=>['Profit','Sales','ROI','Supply','Stability'][i]+' '+v.toFixed(1)).join(' · ')+'</p>'+(w.risks.length?'<p>Risk discounts · '+w.risks.join(', ')+'</p>':''):'<p>'+(w.reason||'Missing price or incomplete market history.')+'</p>')+
- '<small>7-day hourly asking prices</small>'+(history?chart(history.ask):historyData===false?'History unavailable':'Loading…')+
- (history?'<small>Estimated daily sales · Last 7 full UTC days</small><p>'+daily(historyData.daily)+'</p>':'')+'</section></div>'
-}
-function daily(d){
- if(!d?.rows)return missing
- return d.rows.filter(r=>r[d.f.indexOf('d')]<Math.floor(state.time/86400000)*86400000).slice(-7).map(r=>'<span title="'+new Date(r[d.f.indexOf('d')]).toISOString().slice(0,10)+'">'+(r[d.f.indexOf('hours')]===24?num(r[d.f.indexOf('vol')]):missing)+'</span>').join(' · ')||missing
-}
-async function inspect(r){
- const token=++historyToken
- historyData=null
- deepen(r)
- if(!r||!state.time){historyData=false;return}
- try{
-  const data=await json('m/'+state.key+'/item/'+r.item+'?hours=168')
-  if(token===historyToken)historyData=data.series?data:false
- }catch{if(token===historyToken)historyData=false}
- if(token===historyToken)refresh()
+ return `<div class="details"><section class="craft"><h3>${r.name}</h3>
+ <p>${r.cat} · Skill ${r.skill||'unknown'} · Makes ${r.qty}</p>
+ ${e.blocked?'<p class="bad">Recipe under review · pricing paused</p>':''}
+ <div class="batch">Crafts <div class="step"><button data-step="-1" aria-label="Decrease crafts">−</button><input aria-label="Crafts" type="number" id="batch" value="${batch}" min="1" max="9999"><button data-step="1" aria-label="Increase crafts">+</button></div>${r.qty>1?'→ '+fmt(batch*r.qty)+' units':''}</div>
+ ${cap?'<div class="rec">Recommended crafting amount: <button data-count="'+cap+'" title="Use this quantity">'+fmt(cap)+'</button></div>':''}
+ <div class="ingredients"><span>Material</span><span>Each</span><span>Total</span>
+ ${x.parts.map(a=>`<span title="${a.method}"><img alt="" src="${catalog.icons[a.id]?'https://render.worldofwarcraft.com/forever-us/icons/56/'+catalog.icons[a.id]:'../assets/trade_alchemy.jpg'}">${fmt(a.n)} × ${catalog.names[a.id]}</span><span title="${a.method}">${money(a.total==null?null:a.total/a.n)}</span><span title="${a.method}">${a.estimate?'≈ ':''}${money(a.total)}</span>`).join('')}</div>
+ <div class="summary"><span>Materials ${money(x.cost)}</span><span>Revenue ${money(x.gross)}</span><span>AH fee ${money(x.fee)}</span></div>
+ <h3>Net profit &nbsp;<span class="${tint(x.profit)}">${x.profit>0?'+':''}${money(x.profit,false)}</span></h3>
+ <a target="_blank" rel="noopener" href="https://www.wowhead.com/forever/item=${r.item}">View item <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13L13 3M4 3H13V12"/></svg></a></section>
+ <section class="activity">${activity(e,false)}</section></div>`
 }
 let lastTime=0
 function refresh(){
@@ -107,12 +82,25 @@ function refresh(){
  const msg=[state.message,state.time&&Date.now()-state.time>2*hour?'Prices are over 2 hours old. Verify in game.':'',state.auditError?'Using reviewed recipes. Feed check unavailable.':'',state.check?.pending.length?state.check.pending.length+' recipe changes awaiting review.':'',state.check?.added?state.check.added+' new recipes awaiting review.':''].filter(Boolean)
  $('warn').hidden=!msg.length;$('warn').textContent=msg.join(' ')
  const focused=document.activeElement?.id==='batch'
+ const old=document.querySelector('.selected')?.getBoundingClientRect().top
+ const value=focused?$('batch').value:null
  $('body').innerHTML=list.map(row).join('')
+ if(focused&&$('batch'))$('batch').value=value
+ const pos=document.querySelector('.selected')?.getBoundingClientRect().top
+ if(old!=null&&pos!=null&&expanded){
+  if(matchMedia('(max-width:600px)').matches)window.scrollBy(0,pos-old)
+  else document.querySelector('.tableBox').scrollTop+=pos-old
+ }
+ syncCharts()
  if(focused)$('batch')?.focus({preventScroll:true})
  $('empty').hidden=!!list.length
 }
 $('body').addEventListener('error',e=>{if(e.target.tagName==='IMG'&&!e.target.src.endsWith('trade_alchemy.jpg'))e.target.src='../assets/trade_alchemy.jpg'},true)
 $('body').onclick=e=>{
+ const b=e.target.closest('button')
+ if(b?.dataset.step||b?.dataset.count){
+  setBatch(b.dataset.count||batch+Number(b.dataset.step));return
+ }
  const tr=e.target.closest('.recipe')
  if(!tr)return
  const id=Number(tr.dataset.id)
@@ -126,12 +114,12 @@ $('body').onclick=e=>{
  refresh()
  if(expanded===id)$('detail')?.scrollIntoView({block:'nearest'})
 }
-$('body').onchange=e=>{
- if(e.target.id==='batch'){
-  batch=Math.max(1,Math.min(9999,Math.floor(+e.target.value||1)))
-  $('detail').innerHTML=details(computeRow(catalog.recipes.find(r=>r.id===expanded)))
- }
+function setBatch(n){
+ batch=Math.max(1,Math.min(9999,Math.floor(+n||1)))
+ $('detail').innerHTML=details(computeRow(catalog.recipes.find(r=>r.id===expanded)))
+ syncCharts()
 }
+$('body').onchange=e=>{if(e.target.id==='batch')setBatch(e.target.value)}
 $('heads').onclick=e=>{
  const k=e.target.dataset.key
  if(!k)return

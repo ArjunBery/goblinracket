@@ -5,15 +5,19 @@ function indexHours(series){
  series.t.forEach((t,i)=>m.set(Math.floor(t/hour),{t,ask:series.ask[i]>0?series.ask[i]:null,sold:series.sold?.[i]??null}))
  return m
 }
-// Sample the final snapshot of each interval. Sales cover the entire interval.
+// Intervals end at h. Use the closest valid ask inside that interval only.
+// Material prices follow the selected snapshot. Sales keep the original bounds.
 function samples(e){
  const [hours,step]=windows[range],end=Math.floor(state.time/hour)
  const out=histories.get(e.r.item)
  return Array.from({length:hours/step},(_,i)=>{
-  const h=end-hours+(i+1)*step,p=out?.get(h)
+  const h=end-hours+(i+1)*step
+  let selected=h
+  while(selected>h-step+1 && !out?.get(selected)?.ask)selected--
+  const p=out?.get(selected)?.ask?out.get(selected):null
   let cost=e.blocked||!p?null:0
   for(const [id,n] of e.r.r){
-   const q=histories.get(id)?.get(h)
+   const q=histories.get(id)?.get(selected)
    if(!q||q.t!==p?.t){cost=null;break}
    const price=Math.min(q.ask??Infinity,catalog.vendor[id]??Infinity)
    if(!Number.isFinite(price)){cost=null;break}

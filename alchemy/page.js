@@ -25,7 +25,7 @@ function computeRow(r,n=1){
 }
 function scoreBadge(score){
  const tone=score==null?'':score>=75?'good':score<40?'bad':''
- return `<button class="score ${tone}" data-info aria-haspopup="dialog" aria-label="Racket Score ${num(score)}. How scoring works" title="How scoring works">${num(score)}</button>`
+ return `<button class="score ${tone}" data-info aria-haspopup="dialog" aria-label="Racket Score ${num(score)}. Racket Score Explained" title="Racket Score Explained">${num(score)}</button>`
 }
 function row(e){
  const p=e.p,trend=p.trend

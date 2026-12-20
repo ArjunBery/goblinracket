@@ -99,7 +99,10 @@ function draw(el){
   const d=data[index],X=x(index)
   mark.innerHTML=`<path stroke="#d9ddcf" stroke-dasharray="3 3" d="M${X} 0V${V}"/>`+['ask','cost'].map(k=>d[k]==null?'':dot(k,index,5)).join('')
   tip.hidden=false
-  tip.innerHTML=`<b>${dateLabel(d.t,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})} UTC</b><br>Buyout ${money(d.ask)}<br>Est. cost / unit ${money(d.cost)}<br>Net / craft ${money(d.profit)}<br>Est. sold (${windows[range][1]}h) ${num(d.sold)}`
+  tip.innerHTML=`<b>${dateLabel(d.t,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})} UTC</b>
+   <span>Buyout</span><span>${money(d.ask)}</span>
+   <span>Est. cost${r.qty>1?' / unit':''}</span><span>${money(d.cost)}</span>
+   <span>Net${r.qty>1?' / craft':' profit'}</span><strong class="${tint(d.profit)}">${money(d.profit,false)}</strong>`
   tip.style.left=Math.max(0,Math.min(W-tip.offsetWidth,X>W/2?X-tip.offsetWidth-10:X+10))+'px'
  }
  el.onpointermove=el.onpointerdown=ev=>show(Math.round((ev.clientX-el.getBoundingClientRect().left-L)/dx))

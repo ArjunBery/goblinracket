@@ -62,7 +62,7 @@ td.detail{padding:0}
 .metrics{margin:16px 0;color:#c1d0c7}.metrics b{margin-left:3px}.metrics button b{color:var(--gold)}
 .plot{height:255px;position:relative;display:grid;place-items:center;touch-action:pan-y;color:#b3c8ba;font-size:13px;cursor:crosshair;min-width:0;grid-template-columns:minmax(0,1fr)}
 .plot svg{width:100%;height:100%;stroke:none;stroke-width:1;display:block;position:absolute;inset:0;fill:#bdd0c6;font:11px Arial,sans-serif}
-.tip{position:absolute;z-index:1;pointer-events:none;top:7px;background:#07110ff5;border:1px solid #627265;padding:10px 13px;border-radius:7px;line-height:1.8;font-size:12px;color:#eee;box-shadow:0 5px 22px #0006}
+.tip{position:absolute;z-index:1;pointer-events:none;top:7px;background:#07110f;border:1px solid #627265;padding:10px 13px;border-radius:7px;line-height:1.8;font-size:12px;color:#eee;box-shadow:0 5px 22px #0006}
 .legend{margin:12px 0;color:#abbab3;font-size:12px}
 .legend span:first-child{color:#ffce58}.legend span:nth-child(2){color:#68e5b0}
 .legend small,.extremes small{font-size:11px;margin:0 0 0 auto;color:#a6b7ad}
@@ -73,3 +73,9 @@ td.detail{padding:0}
 @media(max-width:1080px){.details{grid-template-columns:1fr;max-width:90vw}.craft{border-right:0;border-bottom:1px solid #344a41}.details section{padding:16px}}
 @media(max-width:600px){.details{max-width:none}.details section,#large{padding:12px}.ingredients>span:not(:nth-child(3n+1)){padding-left:5px}.ingredients img{width:20px;height:20px;margin-right:2px}.metrics,.legend,.summary,.extremes,.chartHead{font-size:12px;gap:7px 10px}.details h3,#wide h3{font-size:18px}.chartHead h3{width:100%}.plot{height:235px}.plot svg{font-size:10px}.ingredients>span{flex-wrap:wrap}.legend small{margin-left:0}.metrics{display:grid;grid-template-columns:1fr 1fr}.metrics button{text-align:left}.rec button{font-size:15px}}
 #expand svg{display:block;margin:auto}.craft a svg{width:14px;height:14px;vertical-align:middle}
+.craft a.wowhead{display:inline-flex;align-items:center;gap:4px}
+.wowhead img{margin-left:2px}
+.tip:not([hidden]){display:grid;grid-template-columns:auto auto;gap:6px 16px;line-height:1.35;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tip>b{grid-column:1/-1;padding-bottom:5px;border-bottom:1px solid #33463e}
+.tip>span:nth-child(even){color:#adc2b8}
+.tip>span:nth-child(odd),.tip>strong{text-align:right}

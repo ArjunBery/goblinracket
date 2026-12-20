@@ -50,7 +50,7 @@ function details(e){
  ${x.parts.map(a=>`<span title="${a.method}"><img alt="" src="${catalog.icons[a.id]?'https://render.worldofwarcraft.com/forever-us/icons/56/'+catalog.icons[a.id]:'../assets/trade_alchemy.jpg'}">${fmt(a.n)} × ${catalog.names[a.id]}</span><span title="${a.method}">${money(a.total==null?null:a.total/a.n)}</span><span title="${a.method}">${a.estimate?'≈ ':''}${money(a.total)}</span>`).join('')}</div>
  <div class="summary"><span>Materials ${money(x.cost)}</span><span>Revenue ${money(x.gross)}</span><span>AH fee ${money(x.fee)}</span></div>
  <h3>Net profit &nbsp;<span class="${tint(x.profit)}">${x.profit>0?'+':''}${money(x.profit,false)}</span></h3>
- <a target="_blank" rel="noopener" href="https://www.wowhead.com/forever/item=${r.item}">View item <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13L13 3M4 3H13V12"/></svg></a></section>
+ <a class="wowhead" target="_blank" rel="noopener" title="View Item on Wowhead (opens in a new tab)" href="https://www.wowhead.com/forever/item=${r.item}">View Item <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13L13 3M4 3H13V12"/></svg><img src="../assets/wowhead.png" alt="on Wowhead" width="18" height="18"></a></section>
  <section class="activity">${activity(e,false)}</section></div>`
 }
 let lastTime=0

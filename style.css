@@ -40,5 +40,7 @@ dialog h2{font-size:23px;margin-right:20px}dialog p{line-height:1.5;margin:14px 
 @media(min-width:741px) and (max-width:900px){kbd{display:none}.search{font-size:14px}}
 .search input::-webkit-search-cancel-button{display:none}
 .search input:placeholder-shown+.clearSearch{display:none}
-.search button.clearSearch{display:grid;place-items:center;flex:0 0 30px;height:30px;margin-right:-9px;padding:0;border:none;background:transparent;color:#bacac2;border-radius:5px}
-.search button.clearSearch:hover,.search button.clearSearch:focus-visible{background:#253e34;color:var(--gold)}
+.search button.clearSearch{display:grid;place-items:center;flex:0 0 26px;height:26px;margin-right:-8px;padding:0;border:none;background:transparent;color:#bacac2;border-radius:5px}
+.search button.clearSearch:hover,.search button.clearSearch:focus-visible{color:var(--gold)}
+
+.search button.clearSearch svg{width:14px;height:14px;stroke-width:2}

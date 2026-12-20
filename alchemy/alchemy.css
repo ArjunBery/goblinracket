@@ -79,3 +79,14 @@ td.detail{padding:0}
 .tip>b{grid-column:1/-1;padding-bottom:5px;border-bottom:1px solid #33463e}
 .tip>span:nth-child(even){color:#adc2b8}
 .tip>span:nth-child(odd),.tip>strong{text-align:right}
+#explain:hover,#explain:focus-visible{text-decoration:underline;text-underline-offset:4px}
+button.score{font-weight:700;min-height:26px;border-radius:6px;text-align:center;transition:box-shadow .15s}
+.metrics .score{margin-left:3px}
+button.score:hover,button.score:focus-visible{box-shadow:0 0 0 1px currentColor;background:#ffffff16}
+.guide small{display:block;margin-top:3px;color:#b5c8bd;font-size:13px}
+.guide h3{margin:17px 0 5px;color:var(--gold);font-size:13px;letter-spacing:.04em}
+.guide ul{margin:0;padding:0;list-style:none;font-size:14px;font-variant-numeric:tabular-nums}
+.guide li{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:4px 0;line-height:1.25}
+.guide li b{white-space:nowrap}
+.guide ul:not(:last-child){border-bottom:1px solid #31453b;padding-bottom:10px}
+@media(max-width:480px){.guide ul{font-size:13px}.metrics .score{min-width:32px;padding:3px 6px}}

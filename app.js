@@ -54,6 +54,7 @@ $('#empty button').onclick=reset
 $('nav a').onclick=reset
 $('#saved').onclick=()=>{favOnly=!favOnly;filter='All';q.value='';render();$('#professions').scrollIntoView({block:'nearest'})}
 q.oninput=render
+$('.clearSearch').onclick=()=>{q.value='';render();q.focus()}
 document.onkeydown=e=>{
  if(modal.open)return
  if(e.key==='/'&&document.activeElement!==q){e.preventDefault();q.focus()}

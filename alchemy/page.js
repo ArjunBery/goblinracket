@@ -23,18 +23,21 @@ function stamp(){
 function computeRow(r,n=1){
  return compute(r,state.prices,state.books,+$('fee').value,state.check?.pending.includes(r.id),n)
 }
+function scoreBadge(score){
+ const tone=score==null?'':score>=75?'good':score<40?'bad':''
+ return `<button class="score ${tone}" data-info aria-haspopup="dialog" aria-label="Racket Score ${num(score)}. How scoring works" title="How scoring works">${num(score)}</button>`
+}
 function row(e){
  const p=e.p,trend=p.trend
  const im=catalog.icons[e.r.item]
  const icon=im?'https://render.worldofwarcraft.com/forever-us/icons/56/'+im:'../assets/trade_alchemy.jpg'
- const title=e.why.parts?'Profit, demand, ROI, supply and stability. Expand for details.':e.why.reason||'Missing price or market history'
  const values=[
  '<div class="cell">'+star(e.id)+'<button class="item" aria-expanded="'+(expanded===e.id)+'"><img alt="" loading="lazy" src="'+icon+'">'+e.name+'</button></div>',
  e.blocked?'Review':(e.estimate&&e.cost!=null?'≈ ':'')+money(e.cost),
  money(e.sale)+(trend==null?'':'<span title="Change over 3 hours" class="trend '+tint(trend)+'">'+(trend>0?'+':'')+trend.toFixed(1)+'%</span>'),
  '<b class="'+tint(e.profit)+'">'+money(e.profit,false)+'</b>',
  '<span class="'+tint(e.roi)+'">'+(e.roi==null?missing:e.roi.toFixed(1)+'%')+'</span>',num(e.sold),
- '<span title="'+title+'" class="score '+(e.score==null?'':e.score>=75?'good':e.score<40?'bad':'')+'">'+num(e.score)+'</span>']
+ scoreBadge(e.score)]
  return '<tr class="recipe '+(expanded===e.id?'selected':'')+'" data-id="'+e.id+'">'+values.map((v,i)=>'<td data-label="'+columns[i][1]+'">'+v+'</td>').join('')+'</tr>'+
  (expanded===e.id?'<tr><td colspan="7" class="detail" id="detail">'+details(e)+'</td></tr>':'')
 }
@@ -98,6 +101,7 @@ function refresh(){
 $('body').addEventListener('error',e=>{if(e.target.tagName==='IMG'&&!e.target.src.endsWith('trade_alchemy.jpg'))e.target.src='../assets/trade_alchemy.jpg'},true)
 $('body').onclick=e=>{
  const b=e.target.closest('button')
+ if(b?.hasAttribute('data-info'))return
  if(b?.dataset.step||b?.dataset.count){
   setBatch(b.dataset.count||batch+Number(b.dataset.step));return
  }
@@ -141,6 +145,11 @@ function changeMarket(){
  $('fee').value=saved('cut:'+h.key,h.fee);switchMarket(h.key)
 }
 $('market').onchange=changeMarket
+document.querySelector('.clearSearch').onclick=()=>{
+ $('find').value=''
+ filter()
+ $('find').focus()
+}
 $('find').value=new URLSearchParams(location.search).get('q')||''
 for(const key of ['find','category','skill','budget'])$(key).oninput=filter
 $('fee').onchange=()=>{save('cut:'+state.key,$('fee').value);refresh()}
@@ -158,12 +167,22 @@ $('reset').onclick=$('clear').onclick=()=>{
 const modal=document.querySelector('dialog')
 $('close').onclick=()=>modal.close()
 $('explain').onclick=()=>{
- $('help').innerHTML='<h2>Racket Score</h2><p>Up to 30 points for net profit per craft, 30 for estimated sales, 20 for ROI, 15 for low supply relative to demand and 5 for price stability. Higher is better.</p><p>Demand blends 24h volume with the last 3 hours. Each flagged risk reduces the score by 20%. No sales caps it at 20. Unprofitable crafts score zero. A dash means insufficient data.</p><p>Profit uses current asks, normal output and the chosen AH cut. It assumes everything sells. Deposits, cooldowns, specializations and extra procs are excluded. Sales are inferred from listings and may include cancellations.</p><p>Click a column to sort. Shift-click another to break ties.</p>'
+ const group=(title,rows,tone='')=>`<h3>${title}</h3><ul>${rows.map(([label,value])=>`<li>${label}<b class="${tone}">${value}</b></li>`).join('')}</ul>`
+ $('help').innerHTML=`<div class="guide"><h2>Racket Score</h2><small>0–100 · Higher is better</small>
+ ${group('Maximum points',[
+  ['Net profit per craft','+30'],['Estimated sales','+30'],['Return on investment','+20'],['Demand vs. supply','+15'],['Price stability','+5']
+ ],'up')}
+ ${group('Risk penalties',[
+  ['Price down over 12% in 3h','−20%'],['Price up over 50% in 3h','−20%'],['Only one listing','−20%'],['Next price over 50% higher','−20%'],['No estimated sales in 3h','−20%']
+ ],'down')}
+ ${group('Score limits',[
+  ['No estimated sales in 24h','20 max'],['No net profit','0'],['Missing data','—']
+ ])}</div>`
  modal.showModal()
 }
 $('sources').onclick=()=>{
- $('help').innerHTML='<h2>Recipe checks</h2><p>181 Alchemy recipes from the <a href="https://auctionhouse.tk.gg/data/">Battle.net-derived feed</a> reviewed December 20, 2026. Season of Discovery excluded. Changes require review before pricing.</p><p>26 material changes matched <a href="https://worldofwarcraft.blizzard.com/en-us/news/24315281/wow-forever-hotfixes-december-18-2026">Blizzard hotfixes</a> and <a href="https://www.method.gg/wow-forever/all-alchemy-recipes-and-best-alchemy-consumables-in-wow-forever">Method</a>. Remaining ingredients matched <a href="https://guildloot.de/en/beruf/forever/alchemy/">GuildLoot</a>. Skill and source information is partial. Skill filters exclude unknown levels.</p><p>Unit vial prices assume packs of five. Costs use lowest asks until the expanded view can check stack depth. Estimated sales require complete periods. * RP market assignments are inferred by the provider.</p>'
+ $('help').innerHTML='<h2>Recipe checks</h2><p>181 Alchemy recipes from the <a href="https://auctionhouse.tk.gg/data/">Battle.net-derived feed</a> reviewed December 20, 2026. Season of Discovery excluded. Changes require review before pricing.</p><p>26 material changes matched <a href="https://worldofwarcraft.blizzard.com/en-us/news/24315281/wow-forever-hotfixes-december-18-2026">Blizzard hotfixes</a> and <a href="https://www.method.gg/wow-forever/all-alchemy-recipes-and-best-alchemy-consumables-in-wow-forever">Method</a>. Remaining ingredients matched <a href="https://guildloot.de/en/beruf/forever/alchemy/">GuildLoot</a>. Profit assumes a sale at the current ask after the selected AH fee. Deposits, cooldowns and extra procs are excluded. Estimated sales may include cancellations. Skill and source information is partial. Skill filters exclude unknown levels.</p><p>Unit vial prices assume packs of five. Costs use lowest asks until the expanded view can check stack depth. Estimated sales require complete periods. * RP market assignments are inferred by the provider.</p>'
  modal.showModal()
 }
-document.onkeydown=e=>{if(!modal.open&&e.key==='/'&&!e.target.matches('input')){e.preventDefault();$('find').focus()}}
+document.onkeydown=e=>{if(!modal.open&&!$('large').open&&e.key==='/'&&!e.target.matches('input')){e.preventDefault();$('find').focus()}}
 changeMarket();checkRecipes();setInterval(stamp,60000)
